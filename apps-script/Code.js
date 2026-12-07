@@ -5,7 +5,7 @@
  *  Keys, file IDs and the OpenAI key stay in Script Properties (same names as v1).
  *  After you paste v3: run setupV3 once.
  */
-const VERSION=4.1;
+const VERSION=4.2;
 const CFG = Object.freeze({
   INBOX_DOC_ID:'1CZgMIqzJ4zQBm3ZlpVENsQPUZLq4YtMhUgRqpJX2BJA',
   OPS_FOLDER_ID:'1S4IrtPeEKZjZhMAg0VnGybpMR6XAGBaO',
@@ -540,10 +540,13 @@ const FIELD_LABEL={title:'Task',owner:'Owner',due:'Due',product:'Product',functi
 function ownsTask_(u,t){return norm_(t.owner).split(/[^a-z]+/).includes(norm_(u.name));}
 const iso_=v=>{v=String(v||'').trim();return /^\d{4}-\d{2}-\d{2}/.test(v)?v.slice(0,10):v;};
 const cut_=(v,n)=>{v=String(v==null?'':v);return v.length>n?v.slice(0,n)+'…':v;};
-function pipePlan_(task,status){
-  const s=SpreadsheetApp.openById(CFG.BOARD_SHEET_ID).getSheetByName('Pipeline');if(!s||!task.product.trim())return null;
+function pipeRead_(){const s=SpreadsheetApp.openById(CFG.BOARD_SHEET_ID).getSheetByName('Pipeline');if(!s)return null;
   const vals=s.getRange(1,1,Math.max(s.getLastRow(),1),Math.max(s.getLastColumn(),1)).getDisplayValues(),h=vals[0],m={};
-  Object.keys(PIPE_COLS).forEach(k=>m[k]=h.findIndex(x=>PIPE_COLS[k].includes(norm_(x))));
+  Object.keys(PIPE_COLS).forEach(k=>m[k]=h.findIndex(x=>PIPE_COLS[k].includes(norm_(x))));return {s:s,vals:vals,m:m};}
+// c = bulk context (v4.2): the Pipeline is read once for all tasks.
+function pipePlan_(task,status,c){if(!task.product.trim())return null;
+  const pr=c?(c.pipe!==undefined?c.pipe:(c.pipe=pipeRead_())):pipeRead_();if(!pr)return null;
+  const s=pr.s,vals=pr.vals,m=pr.m;
   if(m.product<0)return null;
   const i=vals.findIndex((r,j)=>j>0&&norm_(r[m.product])===norm_(task.product));if(i<0)return null;
   const r=vals[i],set={},notes=[],tt=norm_(task.title);
@@ -553,17 +556,23 @@ function pipePlan_(task,status){
     if(m.blocker>=0&&norm_(r[m.blocker]).includes(tt)){set.blocker='None';notes.push('Old blocker: '+r[m.blocker]+' (task '+status+' '+date_()+').');}
   }
   if(notes.length&&m.notes>=0)set.notes=(r[m.notes]?r[m.notes]+' ':'')+notes.join(' ');
-  return {sheet:s,row:i+1,m:m,set:set,product:r[m.product],old:{next:m.next>=0?r[m.next]:'',blocker:m.blocker>=0?r[m.blocker]:''}};}
+  return {sheet:s,row:i+1,m:m,set:set,product:r[m.product],add:notes,orig:m.notes>=0?r[m.notes]:'',old:{next:m.next>=0?r[m.next]:'',blocker:m.blocker>=0?r[m.blocker]:''}};}
 // Works out exactly what a change would write. Reads the live Board. Throws if the change is not valid.
-function planTask_(r,u){
+// c = bulk context from taskCtx_ (v4.2): one read of the Board for many tasks. Without c: reads the live Board.
+function taskCtx_(which,full){const s=taskSheet_(which),w=s.getLastColumn(),m=taskMap_(s.getRange(1,1,1,w).getDisplayValues()[0]),all=board_(which);
+  const c={s:s,m:m,all:all,which:which};
+  if(full&&m.notes>=0&&s.getLastRow()>=1)c.notes=s.getRange(1,m.notes+1,s.getLastRow(),1).getDisplayValues().map(x=>x[0]);
+  return c;}
+function planTask_(r,u,c){
   short_(r.title,500);need_(Number.isInteger(r.row)&&r.row>=2,'Invalid row.');
   const op=String(r.op||'');need_(['status','edit','drop'].includes(op),'Invalid change.');
   const which=r.board===STRAT?STRAT:'';if(which)need_(u.admin,'Only Youssef can see the Strategy Board.');
-  const s=taskSheet_(which),w=s.getLastColumn(),m=taskMap_(s.getRange(1,1,1,w).getDisplayValues()[0]),all=board_(which);
+  if(!c||c.which!==which)c=taskCtx_(which);
+  const s=c.s,m=c.m,all=c.all;
   const seen=u.admin?all.tasks:all.tasks.filter(t=>!isLead_(t.function));
   let task=seen.find(t=>t.row===r.row);
   if(!task||task.title!==r.title){const same=seen.filter(t=>t.title===r.title);need_(same.length===1,'The Board changed. Refresh and try again.');task=same[0];}
-  const row=task.row,fullNotes=m.notes>=0?s.getRange(row,m.notes+1).getDisplayValue():'',set={};
+  const row=task.row,fullNotes=m.notes>=0?(c.notes?String(c.notes[row-1]||''):s.getRange(row,m.notes+1).getDisplayValue()):'',set={};
   if(op==='status'){short_(r.status,60);need_(all.statuses.includes(r.status)||r.status==='Dropped','Invalid status.');
     need_(r.status!==task.status,'No change.');set.status=r.status;}
   if(op==='drop'){const why=short_(String(r.reason||'').trim(),500);need_(why,'Write why you drop the task.');
@@ -586,7 +595,7 @@ function planTask_(r,u){
   Object.keys(set).forEach(k=>need_(m[k]>=0,'The Board has no '+(FIELD_LABEL[k]||k)+' column.'));
   if(set.status&&m.done>=0){if(isDoneSt_(set.status)&&!isDoneSt_(task.status))set.done=date_();
     else if(!isDoneSt_(set.status)&&isDoneSt_(task.status))set.done='';}
-  const pipe=set.status&&!which?pipePlan_(task,set.status):null;
+  const pipe=set.status&&!which?pipePlan_(task,set.status,c):null;
   // Youssef, 14 Nov (v3.7): both founders change any shared task directly. No more requests.
   const direct=true;
   const old={title:task.title,owner:task.owner,due:task.due,product:task.product,function:task.function,notes:fullNotes,status:task.status,done:task.done_date};
@@ -632,6 +641,7 @@ function boardFor_(u,which){
 // r.dry = true: return the preview only. Otherwise write (or file a request for Youssef).
 function taskChange_(r,u){
   if(MOVE_OPS.includes(String(r.op||'')))return taskMove_(r,u);
+  if(String(r.op||'')==='bulk')return taskBulk_(r,u);
   if(r.dry){const p=planTask_(r,u);return {plan:p.lines,direct:p.direct};}
   const out=lock_(()=>{const p=planTask_(r,u);
     if(!p.direct){const reqs=requests_();
@@ -652,11 +662,74 @@ function taskRequest_(r,u){need_(u.admin,'Only Youssef can approve changes.');co
     jwrite_('_task_requests.json',reqs.slice(-300));});
   return {board:boardFor_(u)};}
 
+/* ---------- 5d. Bulk changes (v4.2, Youssef 07 Dec): one change for many tasks ---------- */
+// task_change op 'bulk': kind 'status' | 'drop' | 'owner' | 'due', items [{row,title}] (max 300), board ''|'strategy'.
+// Same rules as one task (planTask_ for each), but one Board read, one preview, one write, one read-back,
+// one log write and one Recent changes line. Tasks that cannot change (already that status, Board changed) are skipped and listed.
+const BULK_MAX=300,BULK_KINDS=['status','drop','owner','due'];
+function planBulk_(r,u){const kind=String(r.kind||'');need_(BULK_KINDS.includes(kind),'Invalid change.');
+  const which=r.board===STRAT?STRAT:'';if(which)need_(u.admin,'Only Youssef can see the Strategy Board.');
+  const items=Array.isArray(r.items)?r.items:[];need_(items.length>=1&&items.length<=BULK_MAX,'Pick 1 to '+BULK_MAX+' tasks.');
+  let base,head;const c=taskCtx_(which,true);
+  if(kind==='status'){const st=short_(String(r.status||''),60);need_(c.all.statuses.includes(st)&&!/^dropped$/i.test(st),'Invalid status.');base={op:'status',status:st};head='Status → '+st;}
+  if(kind==='drop'){const why=short_(String(r.reason||'').trim(),500);need_(why,'Write why you drop the tasks.');base={op:'drop',reason:why};head='Drop (status Dropped), reason in Notes: "'+cut_(why,120)+'"';}
+  if(kind==='owner'){const o=String(r.owner||'');need_(OWNERS.includes(o),'The owner must be Youssef or Ahmad.');base={op:'edit',changes:{owner:o}};head='Owner → '+o;}
+  if(kind==='due'){const d=String(r.due||'').trim();need_(d===''||/^\d{4}-\d{2}-\d{2}$/.test(d),'The due date must be YYYY-MM-DD.');base={op:'edit',changes:{due:d}};head=d?'Due date → '+d:'Clear the due date';}
+  const plans=[],skipped=[],rows={};
+  items.forEach(it=>{const title=String(it&&it.title||'');
+    try{const p=planTask_(Object.assign({},base,{row:Number(it.row),title:title,board:which}),u,c);if(rows[p.row])return;rows[p.row]=1;plans.push(p);}
+    catch(e){const m=String(e.message||e);skipped.push({title:title,why:/^(No change|Nothing changed)/.test(m)||/already dropped/.test(m)?'no change':m});}});
+  need_(plans.length,'Nothing to change.'+(skipped.length?' '+skipped.length+' task'+(skipped.length===1?'':'s')+': '+skipped[0].why.replace(/\.+$/,'')+'.':''));
+  const n=plans.length,where=which?'Strategy Board':'Board';
+  const lines=[head+' · '+n+' task'+(n===1?'':'s')+' ('+where+')'];
+  plans.slice(0,20).forEach(p=>{const k=Object.keys(p.set).find(x=>x!=='notes'&&x!=='done');
+    lines.push('• '+cut_(p.task.title,80)+(k?' ('+(cut_(p.task[k==='done'?'done_date':k],40)||'empty')+' → '+(cut_(p.set[k],40)||'empty')+')':''));});
+  if(n>20)lines.push('… and '+(n-20)+' more');
+  const pp={};plans.forEach(p=>{if(p.pipe)(pp[p.pipe.product]=pp[p.pipe.product]||[]).push(p.pipe);});
+  Object.keys(pp).forEach(k=>{lines.push('Pipeline · '+k+': Last updated → '+date_());
+    pp[k].forEach(x=>{if(x.set.next)lines.push('Pipeline · '+k+': Next step "'+cut_(x.old.next,80)+'" → "'+x.set.next+'" (old text kept in Notes)');
+      if(x.set.blocker)lines.push('Pipeline · '+k+': Blocker "'+cut_(x.old.blocker,80)+'" → "None" (old text kept in Notes)');});});
+  if(skipped.length){lines.push('Skipped '+skipped.length+':');skipped.slice(0,10).forEach(x=>lines.push('• '+cut_(x.title,80)+' ('+cut_(x.why,80)+')'));if(skipped.length>10)lines.push('… and '+(skipped.length-10)+' more');}
+  return {kind:kind,which:which,c:c,plans:plans,skipped:skipped,lines:lines,head:head};}
+// Write all plans, then read the Board back once. Call inside lock_.
+function applyBulk_(b,u){const s=b.c.s,m=b.c.m,today=date_();
+  b.plans.forEach(p=>{Object.keys(p.set).forEach(k=>s.getRange(p.row,m[k]+1).setValue(k==='done'||k==='due'?p.set[k]:cleanCell_(p.set[k])));
+    if(m.updated>=0)s.getRange(p.row,m.updated+1).setValue(today);});
+  // Pipeline: one write per product row. Notes from all tasks of that product are added together.
+  const pr={};b.plans.forEach(p=>{if(!p.pipe)return;const x=pr[p.pipe.row]||(pr[p.pipe.row]={pipe:p.pipe,set:{},add:[]});
+    Object.keys(p.pipe.set).forEach(k=>{if(k!=='notes')x.set[k]=p.pipe.set[k];});x.add=x.add.concat(p.pipe.add||[]);});
+  Object.keys(pr).forEach(k=>{const x=pr[k],set=x.set;if(x.add.length&&x.pipe.m.notes>=0)set.notes=((x.pipe.orig?x.pipe.orig+' ':'')+x.add.join(' ')).trim();
+    Object.keys(set).forEach(f=>x.pipe.sheet.getRange(x.pipe.row,x.pipe.m[f]+1).setValue(cleanCell_(set[f])));});
+  SpreadsheetApp.flush();
+  const v=s.getRange(1,1,s.getLastRow(),s.getLastColumn()).getDisplayValues(),bad=[],ok=[];
+  b.plans.forEach(p=>{const back=v[p.row-1]||[];
+    (['status','title','owner'].every(k=>p.set[k]==null||[String(p.set[k]).trim(),cleanCell_(p.set[k]).trim()].includes(String(back[m[k]]).trim()))?ok:bad).push(p);});
+  console.log('Board bulk '+b.kind+' by '+u.name+': '+ok.length+' ok, '+bad.length+' not verified, '+b.skipped.length+' skipped. '+b.head);
+  try{let L=[];try{L=jread_('_board_log.json',[]);}catch(e){console.error('board log was not valid. Starting again.');}
+    ok.forEach(p=>{const e={at:now_(),title:p.set.title||p.task.title,owner:p.set.owner||p.task.owner,op:p.op,by:u.name,lines:[b.head],bulk:true};
+      if(p.set.status){e.from=p.task.status;e.to=p.set.status;}L.push(e);});
+    jwrite_('_board_log.json',L.slice(-500));}catch(e){console.error('board log: '+e);}
+  if(!b.which)try{const S=jread_('_board_snap.json',null);if(S){ok.forEach(p=>{const t=p.task,k=norm_(t.title);
+      S[k]={t:t.title,s:p.set.status||t.status||'',o:p.set.owner||t.owner||'',d:p.set.due!=null?p.set.due:iso_(t.due)};if(isLead_(t.function))S[k].l=1;});
+    jwrite_('_board_snap.json',S);}}catch(e){console.error('snapshot: '+e);}
+  const verb={status:'marked',drop:'dropped',owner:'set the owner on',due:'changed the due date of'}[b.kind],
+    tail={status:' '+(ok[0]&&ok[0].set.status||''),drop:'',owner:' → '+(ok[0]&&ok[0].set.owner||''),due:' → '+(ok[0]&&ok[0].set.due||'(empty)')}[b.kind],pre=b.which?'(Strategy Board) ':'';
+  const lead=ok.filter(p=>b.which||isLead_(p.task.function)),pub=ok.filter(p=>!lead.includes(p));
+  const ev=(list,vis)=>list.length?[{by:u.name,kind:'board',vis:vis,title:list.length===1?list[0].task.title:undefined,
+    text:pre+u.name+' '+verb+(list.length===1?' "'+list[0].task.title+'"':' '+list.length+' tasks')+tail+(list.length>1?': '+list.slice(0,4).map(p=>p.task.title).join(', ')+(list.length>4?' …':''):'')}]:[];
+  emit_(ev(pub,'all').concat(ev(lead,['Youssef'])));
+  need_(!bad.length,'Not verified: '+bad.length+' of '+b.plans.length+' tasks did not save (first: "'+cut_(bad[0]&&bad[0].task.title,60)+'"). Check the Board.');
+  return {done:ok.length,skipped:b.skipped.length};}
+function taskBulk_(r,u){const which=r.board===STRAT?STRAT:'';
+  if(r.dry){const b=planBulk_(r,u);return {plan:b.lines,direct:true,count:b.plans.length,skipped:b.skipped.length};}
+  const x=lock_(()=>applyBulk_(planBulk_(r,u),u));
+  return Object.assign({requested:false,board:boardFor_(u,which)},x);}
+
 /* ---------- 5c. Archive and delete forever (v3.9, Youssef 14 Nov) ---------- */
 // Archive = move the row from Tasks to the "Archive" tab of the same sheet (+ Archived on / Archived by). Both founders. Restore moves it back.
 // Delete forever = remove the row (from Tasks or Archive). Youssef only; the phone asks him to type DELETE.
 // Every move: preview -> copy -> check the copy -> remove the row -> check. Rows are removed from the bottom up.
-const ARCH_TAB='Archive',MOVE_OPS=['archive','delete','restore'],ARCH_SKIP=['archived on','archived by'];
+const ARCH_TAB='Archive',MOVE_OPS=['archive','delete','restore'],ARCH_SKIP=['archived on','archived by','select']; // select: tick column of the sheet's own bulk actions
 function bookOf_(which){return SpreadsheetApp.openById(which===STRAT?CFG.STRATEGY_SHEET_ID:CFG.BOARD_SHEET_ID);}
 function archSheet_(which,create){const ss=bookOf_(which);let a=ss.getSheetByName(ARCH_TAB);
   if(!a&&create){const t=taskSheet_(which),h=t.getRange(1,1,1,t.getLastColumn()).getDisplayValues()[0];

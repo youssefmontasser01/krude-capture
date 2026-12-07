@@ -7,9 +7,19 @@
 <meta name="apple-mobile-web-app-title" content="Capture">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f4f1ec">
+<script>/* v4.2: theme before first paint. krude_theme = auto | light | dark */
+(function(){var t='auto';try{t=localStorage.getItem('krude_theme')||'auto'}catch(e){}
+var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+document.documentElement.dataset.theme=d?'dark':'light';var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#161513':'#f4f1ec';})();</script>
 <title>KRUDE Capture</title>
 <style>
-:root{--bg:#f4f1ec;--card:#fbf9f6;--ink:#1d1b18;--mute:#8a847a;--line:#e2ddd4;--soft:#ece7df;--red:#b3402e;--green:#4f6b47;--amber:#a87a2a}
+:root{--bg:#f4f1ec;--card:#fbf9f6;--ink:#1d1b18;--mute:#8a847a;--line:#e2ddd4;--soft:#ece7df;--red:#b3402e;--green:#4f6b47;--amber:#a87a2a;
+  --field:#fff;--grp:#cfc8bc;--ban:#fff6e5;--banl:#ecd9ae;--err:#fbecea;--errl:#e9c3bd;--shade:rgba(29,27,24,.35);
+  --p-phone:#fff0d6;--p-phone-t:#7a5410;--p-ok:#e4ecdf;--p-ok-t:#34502c;--p-wait:#f7e8cf;--p-wait-t:#7a5410;--p-bad:#f4dcd8;--p-bad-t:#8b2f20;color-scheme:light}
+/* v4.2 dark mode: same warm-neutral KRUDE look, dark. Auto follows the phone; Me screen can force Light or Dark */
+:root[data-theme=dark]{--bg:#161513;--card:#201e1b;--ink:#ece7df;--mute:#9a9388;--line:#35312c;--soft:#2b2824;--red:#e0735f;--green:#8fb07f;--amber:#d1a65a;
+  --field:#1b1a17;--grp:#4a453e;--ban:#2f2717;--banl:#4d3f22;--err:#371d19;--errl:#5c3029;--shade:rgba(0,0,0,.6);
+  --p-phone:#3a2c12;--p-phone-t:#e6c27a;--p-ok:#25321f;--p-ok-t:#a9c79a;--p-wait:#382c17;--p-wait-t:#e0bd7a;--p-bad:#3e201b;--p-bad-t:#f0a796;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
 body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
@@ -29,7 +39,7 @@ header{display:flex;justify-content:space-between;align-items:baseline;margin-bo
 .timer{font-variant-numeric:tabular-nums;margin-top:12px;color:var(--mute);font-size:14px;min-height:20px}
 .timer.on{color:var(--red)}
 .lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:14px 0 6px}
-textarea,input,select{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea,input,select{width:100%;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 textarea{min-height:74px;resize:vertical}
 audio{width:100%;margin-top:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -45,8 +55,8 @@ audio{width:100%;margin-top:4px}
 .thumbs div{position:relative}
 .thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .thumbs button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:none;background:var(--ink);color:var(--bg);font-size:12px}
-.banner{background:#fff6e5;border:1px solid #ecd9ae;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px}
-.banner.err{background:#fbecea;border-color:#e9c3bd}
+.banner{background:var(--ban);border:1px solid var(--banl);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px}
+.banner.err{background:var(--err);border-color:var(--errl)}
 .banner .row{margin-top:8px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 nav button{flex:1;min-width:0;background:none;border:none;font:inherit;font-size:13px;color:var(--mute);padding:10px 2px;cursor:pointer;white-space:nowrap}
@@ -55,14 +65,14 @@ nav .n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-
 .cap .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:6px}
 .cap .words{font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;unicode-bidi:plaintext}
 .pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--ink);white-space:nowrap}
-.pill.phone{background:#fff0d6;color:#7a5410}
-.pill.ok{background:#e4ecdf;color:#34502c}
-.pill.wait{background:#f7e8cf;color:#7a5410}
-.pill.bad{background:#f4dcd8;color:#8b2f20}
+.pill.phone{background:var(--p-phone);color:var(--p-phone-t)}
+.pill.ok{background:var(--p-ok);color:var(--p-ok-t)}
+.pill.wait{background:var(--p-wait);color:var(--p-wait-t)}
+.pill.bad{background:var(--p-bad);color:var(--p-bad-t)}
 .items{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 .it{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:5px 0;align-items:flex-start}
 .it span:first-child{unicode-bidi:plaintext}
-.sheet{position:fixed;inset:0;background:rgba(29,27,24,.35);display:none;align-items:flex-end;z-index:9}
+.sheet{position:fixed;inset:0;background:var(--shade);display:none;align-items:flex-end;z-index:9}
 .sheet.on{display:flex}
 .sheet .in{background:var(--bg);width:100%;max-width:560px;margin:0 auto;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
 .sheet h2{font-size:17px;margin:0 0 4px}
@@ -86,8 +96,8 @@ nav .n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-
 .hrow .m{flex:1;min-width:0}
 .hrow .t{font-size:15px;unicode-bidi:plaintext}
 .hrow .d{font-size:12px;color:var(--mute);margin-top:3px}
-.grp{border:1px solid #cfc8bc;border-radius:12px;background:var(--card);padding:0 12px;margin:14px 0 0}
-.grp .ghead{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);padding:10px 0 8px;border-bottom:1px solid #cfc8bc}
+.grp{border:1px solid var(--grp);border-radius:12px;background:var(--card);padding:0 12px;margin:14px 0 0}
+.grp .ghead{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);padding:10px 0 8px;border-bottom:1px solid var(--grp)}
 .grp .ghead .n{font-weight:600;color:var(--mute)}
 .grp.over{border-color:var(--red)}.grp.over .ghead{color:var(--red);border-bottom-color:var(--red)}
 .grp .hrow:last-child{border-bottom:none}
@@ -122,12 +132,25 @@ input:read-only{background:var(--soft);color:var(--mute)}
 #jobBar .jt span:last-child{flex:none;white-space:nowrap}
 #jobBar .jt span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext}
 #jobBar .js{font-size:12px;opacity:.7;margin-top:2px}
-#jobBar .jl{height:3px;margin-top:8px;border-radius:2px;background:rgba(244,241,236,.2);overflow:hidden;position:relative}
+#jobBar .jl{height:3px;margin-top:8px;border-radius:2px;background:color-mix(in srgb,var(--bg) 22%,transparent);overflow:hidden;position:relative}
 #jobBar .jl i{position:absolute;top:0;bottom:0;width:35%;background:var(--bg);border-radius:2px;animation:jl 1.2s ease-in-out infinite}
 @keyframes jl{0%{left:-35%}100%{left:100%}}
 #jobBar.ok{background:var(--green)}#jobBar.err{background:var(--red)}
 body.busy .wrap :is(header,section:not(#vCap)) :is(button,input,select,textarea,label,.hrow,.sup,.chip),
 body.busy #sheet .in :is(button,input,select,textarea,label,.hrow,.chip):not(.esc){pointer-events:none;opacity:.5}
+.ck{flex:none;width:22px;height:22px;margin-top:1px;border:1.5px solid var(--mute);border-radius:6px;position:relative}
+.ck.on{background:var(--ink);border-color:var(--ink)}
+.ck.on::after{content:'';position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.hrow.sel{background:var(--soft);border-radius:8px;margin:0 -8px;padding-left:10px;padding-right:10px}
+.ghead .link{padding:0;font-size:12px;letter-spacing:.04em;text-transform:none;font-weight:600;color:var(--ink)}
+#selBar{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:8;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.12);padding:10px 14px}
+#selBar .st{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;max-width:520px;margin:0 auto}
+#selBar .st .link{font-size:13px;padding:2px 0}
+#selBar .sa{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px auto 0;max-width:520px}
+#selBar .sa .btn{padding:9px 2px;font-size:13px;text-align:center}
+body.selecting{padding-bottom:calc(178px + env(safe-area-inset-bottom))}
+#arBar{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);padding:10px 0 4px;margin-top:10px}
+body.busy #selBar :is(button),body.busy #arBar :is(button){pointer-events:none;opacity:.5}
 </style>
 </head>
 <body>
@@ -233,6 +256,8 @@ body.busy #sheet .in :is(button,input,select,textarea,label,.hrow,.chip):not(.es
   <button id="tSup">Suppliers</button>
 </nav>
 
+<div id="selBar" class="hide"></div>
+
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
 
 <script>
@@ -240,7 +265,7 @@ body.busy #sheet .in :is(button,input,select,textarea,label,.hrow,.chip):not(.es
 const API_URL = 'https://script.google.com/macros/s/AKfycbzkNMBJg5duf7TlBuT155_CryBWkt0g04K_ejtPEIKcv3-QR--JGwada_EEO_B69SSHgA/exec';
 /* ======================================================================================== */
 
-const APP_VERSION=4.1; // raise with every release; the server (Code.js VERSION) should match
+const APP_VERSION=4.2; // raise with every release; the server (Code.js VERSION) should match
 const $=id=>document.getElementById(id);
 let SERVER_V=0;
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
@@ -561,15 +586,20 @@ const dueKey=t=>/^\d{4}-\d{2}-\d{2}/.test(t.due)?t.due.slice(0,10):(t.due&&!isNa
 // Board view: Overdue → Today → This week → Next week → Later → No date (KRUDE weeks run Sunday to Saturday).
 // Filters: owner (Me / other / All), status, group by Date / Product / Function, search. Choices are remembered on the phone.
 let BSTAT=LS.get('krude_bstat')||'Open',BGROUP=LS.get('krude_bgroup')||'Date';
+// v4.2 bulk changes: Select mode. BSEL = selected tasks by "row|title". BGROUPS = the lists on screen (for "Select N" per group).
+let BSELON=false,BDONEOPEN=false,BOPEN=[],BGROUPS=[];const BSEL=new Map(),tkey=t=>t.row+'|'+t.title;
 function renderBoard(){if(!ME)return;BFILTER=BFILTER||ME.name;
   $('bFilters').innerHTML=[ME.name,ME.name==='Youssef'?'Ahmad':'Youssef','All'].map(g=>`<button class="chip ${BFILTER===g?'on':''}" data-b="${g}">${g==='All'?'All':g===ME.name?'Me':g}</button>`).join('');
   $('bFilters2').innerHTML=['Open','To do','In progress','Blocked'].map(s=>`<button class="chip ${BSTAT===s?'on':''}" data-st="${s}">${s}</button>`).join('')+
-    '<span style="flex-basis:100%;height:0"></span>'+['Date','Product','Function'].map(g=>`<button class="chip ${BGROUP===g?'on':''}" data-g="${g}">By ${g.toLowerCase()}</button>`).join('');
+    '<span style="flex-basis:100%;height:0"></span>'+['Date','Product','Function'].map(g=>`<button class="chip ${BGROUP===g?'on':''}" data-g="${g}">By ${g.toLowerCase()}</button>`).join('')+
+    `<button class="chip ${BSELON?'on':''}" data-sel="1" style="margin-left:auto">${BSELON?'✓ Selecting':'Select'}</button>`;
   $('bWhich').classList.toggle('hide',!ME.admin);$('bWhich').style.display=ME.admin?'grid':'';
   $('bWhich').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.which===(ME.admin?BWHICH:'')));
   $('bFilters').style.display=BWHICH&&ME.admin?'none':'';
   $('bBadge').textContent=REQS.length;$('bBadge').classList.toggle('hide',!(ME.admin&&REQS.length));
-  if(!BOARD||(ME.admin&&(BOARD.which||'')!==BWHICH)){$('bList').innerHTML='<div class="empty">Loading…</div>';return;}
+  if(!BOARD||(ME.admin&&(BOARD.which||'')!==BWHICH)){$('bList').innerHTML='<div class="empty">Loading…</div>';selBar();return;}
+  // keep only selected tasks that are still on the Board (same row and title)
+  const live=new Set(BOARD.tasks.map(tkey));[...BSEL.keys()].forEach(k=>{if(!live.has(k))BSEL.delete(k);});BGROUPS=[];
   const reqs=BOARD.requests||[];
   const reqHTML=reqs.length?`<div class="sec" style="margin-top:0">${ME.admin?'Changes from Ahmad':'Waiting for Youssef'} · ${reqs.length}</div>`+
     reqs.map(q=>`<div class="hrow" data-req="${esc(q.id)}"><div class="m"><div class="t">${esc(q.title)}</div><div class="d">${esc(q.lines[0]||'')}${q.lines.length>1?' (+'+(q.lines.length-1)+')':''}</div></div><span class="pill wait">${ME.admin?'Review':'Waiting'}</span></div>`).join(''):'';
@@ -579,13 +609,15 @@ function renderBoard(){if(!ME)return;BFILTER=BFILTER||ME.name;
   const stat=t=>BSTAT==='Open'||String(t.status||"").trim().toLowerCase()===BSTAT.toLowerCase();
   const byDue=(a,b)=>dueKey(a).localeCompare(dueKey(b))||a.row-b.row;
   const open=BOARD.tasks.filter(t=>mine(t)&&hit(t)&&!isDone(t)&&stat(t)).sort(byDue);
-  const done=BOARD.tasks.filter(t=>mine(t)&&hit(t)&&isDone(t));
+  const done=BOARD.tasks.filter(t=>mine(t)&&hit(t)&&isDone(t));BOPEN=open;
   const row=t=>{const over=!isDone(t)&&dueKey(t)<today;const st=/block/i.test(t.status)?'bad':/progress/i.test(t.status)?'wait':/^dropped$/i.test(String(t.status||"").trim())?'':isDone(t)?'ok':'';
     const bits=[t.owner||'No owner',t.due?(over?'Overdue · ':'')+t.due:'',BGROUP!=='Product'?t.product:'',BGROUP!=='Function'?t.function:''].filter(Boolean);
-    return `<div class="hrow task ${over?'over':''} ${isDone(t)?'done':''}" data-row="${t.row}"><div class="m"><div class="t">${esc(t.title)}</div>
+    const on=BSELON&&BSEL.has(tkey(t));
+    return `<div class="hrow task ${over?'over':''} ${isDone(t)?'done':''} ${on?'sel':''}" data-row="${t.row}">${BSELON?`<span class="ck ${on?'on':''}"></span>`:''}<div class="m"><div class="t">${esc(t.title)}</div>
     <div class="d">${bits.map(esc).join(' · ')}</div></div><span class="pill ${st}">${esc(t.status||'—')}</span></div>`;};
   // Each group in a thin grey box with a clear heading (Youssef, 14 Nov). Overdue box is red.
-  const sec=(name,list,always,empty)=>list.length||always?`<div class="grp ${name==='Overdue'?'over':''}"><div class="ghead"><span>${esc(name)}</span><span class="n">${list.length}</span></div>`+(list.map(row).join('')||`<div class="empty" style="padding:12px 0">${empty||'Nothing here.'}</div>`)+'</div>':'';
+  const gsel=list=>{const gi=BGROUPS.push(list)-1,all=list.every(t=>BSEL.has(tkey(t)));return `<button class="link" data-gsel="${gi}">${all?'Unselect':'Select'} ${list.length}</button>`;};
+  const sec=(name,list,always,empty)=>list.length||always?`<div class="grp ${name==='Overdue'?'over':''}"><div class="ghead"><span>${esc(name)}</span><span class="n">${BSELON&&list.length?gsel(list):list.length}</span></div>`+(list.map(row).join('')||`<div class="empty" style="padding:12px 0">${empty||'Nothing here.'}</div>`)+'</div>':'';
   let body='';
   if(BGROUP==='Date'){const d0=new Date(today+'T00:00:00Z'),dow=d0.getUTCDay(),add=n=>{const d=new Date(d0);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
     const sat=add(6-dow),sat2=add(13-dow),B={Overdue:[],Today:[],'This week':[],'Next week':[],Later:[],'No due date':[]};
@@ -594,21 +626,73 @@ function renderBoard(){if(!ME)return;BFILTER=BFILTER||ME.name;
   else{const key=BGROUP==='Product'?'product':'function',G={};open.forEach(t=>{const k=String(t[key]||"").trim()||'zzz';(G[k]=G[k]||[]).push(t);});
     body=Object.keys(G).sort().map(k=>sec(k==='zzz'?'No '+key:k,G[k])).join('');}
   $('bList').innerHTML=reqHTML+(body||'<div class="empty">No open tasks for this filter.</div>')+
-    (done.length?`<div class="sec" style="display:flex;justify-content:space-between;align-items:center"><button class="link" id="bDone">Done or dropped · ${done.length} (show)</button><button class="btn small ghost" id="bArchAll" style="text-transform:none;letter-spacing:0">Archive all ${done.length}</button></div><div id="bDoneList" class="hide">${done.sort((a,b)=>b.row-a.row).map(row).join('')}</div>`:'')+
+    (done.length?`<div class="sec" style="display:flex;justify-content:space-between;align-items:center"><button class="link" id="bDone">Done or dropped · ${done.length} (${BDONEOPEN?'hide':'show'})</button>${BSELON?`<span style="text-transform:none;letter-spacing:0">${gsel(done.sort((a,b)=>b.row-a.row))}</span>`:`<button class="btn small ghost" id="bArchAll" style="text-transform:none;letter-spacing:0">Archive all ${done.length}</button>`}</div><div id="bDoneList" class="${BDONEOPEN?'':'hide'}">${done.sort((a,b)=>b.row-a.row).map(row).join('')}</div>`:'')+
     `<div style="text-align:center;margin-top:6px"><button class="link" id="bArchived">Archived tasks</button></div>`;
-  if($('bDone'))$('bDone').onclick=()=>$('bDoneList').classList.toggle('hide');
+  if($('bDone'))$('bDone').onclick=()=>{BDONEOPEN=!BDONEOPEN;renderBoard();};
   if($('bArchAll'))$('bArchAll').onclick=()=>archiveAll(done);
-  $('bArchived').onclick=openArchive;}
-$('bFilters2').onclick=e=>{const s=e.target.dataset.st,g=e.target.dataset.g;if(s){BSTAT=s;LS.set('krude_bstat',s);}if(g){BGROUP=g;LS.set('krude_bgroup',g);}if(s||g)renderBoard();};
+  $('bArchived').onclick=openArchive;selBar();}
+$('bFilters2').onclick=e=>{const s=e.target.dataset.st,g=e.target.dataset.g;if(s){BSTAT=s;LS.set('krude_bstat',s);}if(g){BGROUP=g;LS.set('krude_bgroup',g);}
+  if(e.target.dataset.sel){BSELON=!BSELON;if(!BSELON)BSEL.clear();}if(s||g||e.target.dataset.sel)renderBoard();};
 $('bQ').oninput=()=>renderBoard();
-$('bWhich').onclick=e=>{const w=e.target.dataset.which;if(w==null||w===BWHICH)return;BWHICH=w;LS.set('krude_bwhich',w);renderBoard();loadBoard();};
+$('bWhich').onclick=e=>{const w=e.target.dataset.which;if(w==null||w===BWHICH)return;BWHICH=w;BSEL.clear();LS.set('krude_bwhich',w);renderBoard();loadBoard();};
 $('bFilters').onclick=e=>{const g=e.target.dataset.b;if(g){BFILTER=g;renderBoard();}};
 /* ---------- Task screen: status, edit, drop. Every change shows a preview first (same rule as Crude Today) ---------- */
 const owns=t=>ME.admin||String(t.owner||'').toLowerCase().split(/[^a-z]+/).includes(ME.name.toLowerCase());
 const isoDue=v=>/^\d{4}-\d{2}-\d{2}/.test(v||'')?v.slice(0,10):'';
 function setBoard(b){BOARD=b;if(!b.which){REQS=b.requests||[];LS.set('krude_board',JSON.stringify(BOARD));}renderBoard();}
-$('bList').onclick=e=>{const q=e.target.closest('[data-req]');if(q)return openRequest(q.dataset.req);
-  const r=e.target.closest('[data-row]');if(!r)return;const t=BOARD.tasks.find(x=>x.row===+r.dataset.row);if(t)openTask(t);};
+$('bList').onclick=e=>{const g=e.target.closest('[data-gsel]');if(g){const list=BGROUPS[+g.dataset.gsel]||[],all=list.every(t=>BSEL.has(tkey(t)));
+    list.forEach(t=>all?BSEL.delete(tkey(t)):BSEL.set(tkey(t),t));if(BSEL.size>BULK_MAX)toast('Up to '+BULK_MAX+' tasks at once.');renderBoard();return;}
+  const q=e.target.closest('[data-req]');if(q)return openRequest(q.dataset.req);
+  const r=e.target.closest('[data-row]');if(!r)return;const t=BOARD.tasks.find(x=>x.row===+r.dataset.row);if(!t)return;
+  if(BSELON){const k=tkey(t);if(BSEL.has(k))BSEL.delete(k);else BSEL.set(k,t);renderBoard();return;}
+  openTask(t);};
+/* ---------- Bulk changes (v4.2): select tasks, then one change for all. Preview first, like one task ---------- */
+const BULK_MAX=300;
+function selBar(){const el=$('selBar'),on=!!(ME&&BSELON&&CUR==='board'&&BVIEW==='tasks');document.body.classList.toggle('selecting',on);
+  if(!on){el.classList.add('hide');return;}
+  const n=BSEL.size,acts=[['done','Done'],['status','Status'],['drop','Drop'],['archive','Archive'],['more','More']];
+  el.classList.remove('hide');
+  el.innerHTML=`<div class="st"><b>${n} selected</b><span><button class="link" data-sa="all">All open (${BOPEN.length})</button> · <button class="link" data-sa="none">Clear</button> · <button class="link" data-sa="exit">Cancel</button></span></div>
+    <div class="sa">${acts.map(([k,l])=>`<button class="btn small ${k==='done'?'':'ghost'}" data-bk="${k}" ${n&&n<=BULK_MAX?'':'disabled'}>${l}</button>`).join('')}</div>`;}
+$('selBar').onclick=e=>{const a=e.target.dataset.sa,k=e.target.dataset.bk;
+  if(a==='all'){BOPEN.forEach(t=>BSEL.set(tkey(t),t));renderBoard();}
+  if(a==='none'){BSEL.clear();renderBoard();}
+  if(a==='exit'){BSELON=false;BSEL.clear();renderBoard();}
+  if(k)bulkAct(k);};
+function bulkEnd(){BSEL.clear();BSELON=false;if(CUR==='board')renderBoard();else selBar();}
+const bulkItems=()=>[...BSEL.values()].map(t=>({row:t.row,title:t.title}));
+function bulkAct(k){const n=BSEL.size;if(!n)return toast('Select tasks first.');if(n>BULK_MAX)return toast('Up to '+BULK_MAX+' tasks at once.');
+  const board=BOARD.which||'',items=bulkItems(),back=k==='done'?closeSheet:()=>bulkAct(k),sel=[...BSEL.values()];
+  const names=sel.slice(0,3).map(t=>t.title).join(' · ')+(n>3?' · and '+(n-3)+' more':'');
+  const title={done:'Mark done',status:'Change status',drop:'Drop',archive:'Archive',owner:'Change owner',due:'Change due date',delete:'Delete forever',more:'More changes'}[k];
+  openSheet(`<div class="detail"><h2>${title} · ${n} task${n===1?'':'s'}</h2><div class="sub" dir="auto">${esc(names)}</div><div id="bkIn"></div><div id="tWork"></div>
+    <div class="row" style="margin-top:12px"><button class="btn small ghost" id="bkClose">Close</button></div></div>`);
+  $('bkClose').onclick=closeSheet;const inn=$('bkIn'),go=b=>bulkPreview(Object.assign({op:'bulk',board,items},b),back);
+  const pick=(attr,list,fn)=>{inn.querySelectorAll(`[${attr}]`).forEach(b=>b.onclick=()=>{inn.querySelectorAll(`[${attr}]`).forEach(x=>x.classList.toggle('on',x===b));fn(b.getAttribute(attr));});};
+  if(k==='done'){const st=BOARD.statuses.find(s=>/^done$/i.test(s))||'Done';return go({kind:'status',status:st});}
+  if(k==='status'){inn.innerHTML=`<div class="lbl">New status</div><div class="row">${BOARD.statuses.filter(s=>!/^dropped$/i.test(s)).map(s=>`<button class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;
+    return pick('data-s',0,s=>go({kind:'status',status:s}));}
+  if(k==='drop'){inn.innerHTML=`<div class="lbl">Why drop them?</div><textarea id="bkWhy" dir="auto" placeholder="One reason for all. For example: not needed any more"></textarea>
+      <p class="who">The rows stay on the Board with status "Dropped" and the reason in Notes. Nothing is deleted.</p><button class="btn" id="bkGo">Preview</button>`;
+    $('bkGo').onclick=()=>{const w=$('bkWhy').value.trim();if(!w)return toast('Write why you drop them.');go({kind:'drop',reason:w});};return;}
+  if(k==='owner'){inn.innerHTML=`<div class="lbl">New owner</div><div class="row">${['Youssef','Ahmad'].map(o=>`<button class="chip" data-o="${o}">${o}</button>`).join('')}</div>`;
+    return pick('data-o',0,o=>go({kind:'owner',owner:o}));}
+  if(k==='due'){inn.innerHTML=`<div class="lbl">New due date</div><input id="bkDue" type="date"><div class="btns"><button class="btn ghost" id="bkClr">Clear due date</button><button class="btn" id="bkGo">Preview</button></div>`;
+    $('bkGo').onclick=()=>{const d=$('bkDue').value;if(!d)return toast('Pick a date.');go({kind:'due',due:d});};$('bkClr').onclick=()=>go({kind:'due',due:''});return;}
+  if(k==='archive'||k==='delete')return movePreview({op:k,from:'tasks',board,items},closeSheet,bulkEnd);
+  if(k==='more'){inn.innerHTML=`<div class="row"><button class="btn small ghost" data-k="owner">Change owner</button><button class="btn small ghost" data-k="due">Change due date</button>${ME.admin?'<button class="btn small ghost" data-k="delete" style="color:var(--red);border-color:var(--red)">Delete forever</button>':''}</div>`;
+    inn.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>bulkAct(b.dataset.k));}}
+async function bulkPreview(body,back){const box=$('tWork');if(!box)return;box.innerHTML='<p class="who">Checking the Board…</p>';let p;
+  try{p=await call('task_change',Object.assign({dry:true},body),90000);}
+  catch(e){if(!$('tWork'))return;box.innerHTML=`<div class="banner err">${esc(e.message)}</div><div class="row"><button class="btn small ghost" id="pNo">Back</button></div>`;$('pNo').onclick=back;return;}
+  if(!$('tWork'))return;
+  $('tWork').innerHTML=`<div class="lbl">This will change</div><div class="card" style="padding:12px">${p.plan.map(l=>`<p dir="auto" style="margin:4px 0">${esc(l)}</p>`).join('')}</div>
+    <div class="btns"><button class="btn ghost" id="pNo">Back</button><button class="btn" id="pYes">Confirm · ${p.count} task${p.count===1?'':'s'}</button></div>`;
+  $('pNo').onclick=back;
+  $('pYes').onclick=async()=>{const b=$('pYes');b.disabled=true;b.textContent='Saving…';
+    try{const r=await wcall(p.plan[0],'task_change',body,300000);setBoard(r.board);bulkEnd();closeSheet();
+      toast(r.done+' task'+(r.done===1?'':'s')+' changed and checked.'+(r.skipped?' '+r.skipped+' skipped.':''));}
+    catch(e){if($('pYes')){b.disabled=false;b.textContent='Try again';}toast(e.message);}};}
 function openTask(t){const mine=owns(t),closed=isDone(t);
   const pend=(BOARD.requests||[]).filter(q=>q.row===t.row&&q.title===t.title);
   openSheet(`<div class="detail"><h2 dir="auto">${esc(t.title)}</h2><div class="sub">${esc(t.owner||'No owner')}${t.due?' · Due '+esc(t.due):''}${t.product?' · '+esc(t.product):''}${t.function?' · '+esc(t.function):''}</div>
@@ -655,7 +739,7 @@ async function preview(t,ch){const box=$('tWork');if(!box)return;box.innerHTML='
     catch(e){b.disabled=false;b.textContent='Try again';toast(e.message);}};}
 /* ---------- Archive and delete forever (v3.9). Preview first; delete forever: Youssef only, type DELETE ---------- */
 // The preview goes into #tWork (task screen, archive screen) or into a new sheet (Archive all).
-async function movePreview(body,back){if(!$('tWork'))openSheet('<div class="detail"><h2>Archive</h2><div id="tWork"></div></div>');
+async function movePreview(body,back,after){if(!$('tWork'))openSheet('<div class="detail"><h2>Archive</h2><div id="tWork"></div></div>');
   const box=$('tWork');box.innerHTML='<p class="who">Checking the Board…</p>';let p;
   try{p=await call('task_change',Object.assign({dry:true},body),60000);}catch(e){box.innerHTML=`<div class="banner err">${esc(e.message)}</div><div class="row"><button class="btn small ghost" id="pNo">Back</button></div>`;$('pNo').onclick=back||closeSheet;return;}
   if(!$('tWork'))return;const del=body.op==='delete';
@@ -665,24 +749,37 @@ async function movePreview(body,back){if(!$('tWork'))openSheet('<div class="deta
   if(del)$('pDel').oninput=()=>{$('pYes').disabled=$('pDel').value.trim()!=='DELETE';};
   $('pNo').onclick=back||closeSheet;
   $('pYes').onclick=async()=>{const b=$('pYes');if(del&&$('pDel').value.trim()!=='DELETE')return;b.disabled=true;b.textContent='Saving…';
-    try{const r=await wcall(p.plan[0],'task_change',body,180000);if(r.board&&(r.board.which||'')===(BOARD&&BOARD.which||''))setBoard(r.board);ARCH=r.archived||ARCH;closeSheet();
+    try{const r=await wcall(p.plan[0],'task_change',body,180000);if(r.board&&(r.board.which||'')===(BOARD&&BOARD.which||''))setBoard(r.board);ARCH=r.archived||ARCH;closeSheet();if(after)after();
       toast({archive:'Archived and checked.',restore:'Restored to the Board and checked.',delete:'Deleted forever.'}[body.op]);}
     catch(e){b.disabled=false;b.textContent='Try again';toast(e.message);}};}
 function archiveAll(done){if(!done.length)return;
   openSheet(`<div class="detail"><h2>Archive all done or dropped</h2><div class="sub">${done.length} task${done.length===1?'':'s'} in this view (filters and search apply). They move to the Archive tab of the sheet. You can restore them.</div><div id="tWork"></div></div>`);
   movePreview({op:'archive',from:'tasks',all:true,board:BOARD.which||'',items:done.map(t=>({row:t.row,title:t.title}))});}
-let ARCH=null;
+let ARCH=null,ASELON=false;const ASEL=new Map(); // v4.2: select archived tasks to restore or delete many at once
 async function openArchive(){const which=BOARD&&BOARD.which||'';
-  openSheet(`<div class="detail"><h2>Archived tasks${which?' · Strategy':''}</h2><div class="sub">Tap a task to restore it${ME.admin?' or delete it forever':''}.</div>
+  openSheet(`<div class="detail"><h2 style="display:flex;justify-content:space-between;align-items:center">Archived tasks${which?' · Strategy':''}<button class="chip ${ASELON?'on':''}" id="arSel" style="font-weight:400">${ASELON?'✓ Selecting':'Select'}</button></h2>
+    <div class="sub">${ASELON?'Tap tasks to select them.':'Tap a task to restore it'+(ME.admin?' or delete it forever':'')+'.'}</div>
     <input id="arQ" type="search" dir="auto" placeholder="Search archived tasks" style="margin-bottom:8px"><div id="arList" class="who">Loading…</div>
+    <div id="arBar" class="${ASELON?'':'hide'}"></div>
     <div class="row" style="margin-top:14px"><button class="btn small ghost" id="arClose">Close</button></div></div>`);
   $('arClose').onclick=closeSheet;
+  $('arSel').onclick=()=>{ASELON=!ASELON;if(!ASELON)ASEL.clear();openArchive();};
+  let shown=[];const items=()=>[...ASEL.values()].map(t=>({row:t.row,title:t.title})),it0={from:'archive',board:which};
+  const bar=()=>{const el=$('arBar');if(!el||!ASELON)return;const n=ASEL.size;
+    el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;font-size:14px"><b>${n} selected</b><span><button class="link" id="arAll">All shown (${shown.length})</button> · <button class="link" id="arNone">Clear</button></span></div>
+      <div class="btns" style="margin-top:8px"><button class="btn" id="arReN" ${n?'':'disabled'}>Restore ${n||''}</button>${ME.admin?`<button class="btn ghost" id="arDelN" style="color:var(--red);border-color:var(--red)" ${n?'':'disabled'}>Delete ${n||''}</button>`:''}</div>`;
+    $('arAll').onclick=()=>{shown.forEach(t=>ASEL.set(tkey(t),t));draw();};$('arNone').onclick=()=>{ASEL.clear();draw();};
+    const end=()=>{ASEL.clear();ASELON=false;};
+    $('arReN').onclick=()=>movePreview(Object.assign({op:'restore',items:items()},it0),openArchive,end);
+    if($('arDelN'))$('arDelN').onclick=()=>movePreview(Object.assign({op:'delete',items:items()},it0),openArchive,end);};
   const draw=()=>{const el=$('arList');if(!el||!ARCH)return;const q=$('arQ').value.trim().toLowerCase();
-    const list=ARCH.filter(t=>!q||[t.title,t.owner,t.product,t.notes].join(' ').toLowerCase().includes(q));el.className='';
-    el.innerHTML=list.map(t=>`<div class="hrow" data-ar="${t.row}"><div class="m"><div class="t" dir="auto">${esc(t.title)}</div>
-      <div class="d">${esc([t.owner||'No owner',t.archived_on?'Archived '+t.archived_on+(t.archived_by?' by '+t.archived_by:''):''].filter(Boolean).join(' · '))}</div></div><span class="pill">${esc(t.status||'—')}</span></div>`).join('')||'<div class="empty">No archived tasks.</div>';};
+    const live=new Set(ARCH.map(tkey));[...ASEL.keys()].forEach(k=>{if(!live.has(k))ASEL.delete(k);});
+    const list=shown=ARCH.filter(t=>!q||[t.title,t.owner,t.product,t.notes].join(' ').toLowerCase().includes(q));el.className='';
+    el.innerHTML=list.map(t=>{const on=ASELON&&ASEL.has(tkey(t));return `<div class="hrow ${on?'sel':''}" data-ar="${t.row}">${ASELON?`<span class="ck ${on?'on':''}"></span>`:''}<div class="m"><div class="t" dir="auto">${esc(t.title)}</div>
+      <div class="d">${esc([t.owner||'No owner',t.archived_on?'Archived '+t.archived_on+(t.archived_by?' by '+t.archived_by:''):''].filter(Boolean).join(' · '))}</div></div><span class="pill">${esc(t.status||'—')}</span></div>`;}).join('')||'<div class="empty">No archived tasks.</div>';bar();};
   $('arQ').oninput=draw;
   $('arList').onclick=e=>{const r=e.target.closest('[data-ar]');if(!r)return;const t=ARCH.find(x=>x.row===+r.dataset.ar);if(!t)return;
+    if(ASELON){const k=tkey(t);if(ASEL.has(k))ASEL.delete(k);else ASEL.set(k,t);draw();return;}
     const it={from:'archive',board:which,items:[{row:t.row,title:t.title}]};
     openSheet(`<div class="detail"><h2 dir="auto">${esc(t.title)}</h2><div class="sub">${esc([t.owner||'No owner',t.status,t.due?'Due '+t.due:'',t.product,t.archived_on?'Archived '+t.archived_on:''].filter(Boolean).join(' · '))}</div>
       ${t.notes?`<p dir="auto" style="white-space:pre-wrap">${esc(t.notes)}</p>`:''}
@@ -801,14 +898,22 @@ function costHTML(r){if(!r.months.length)return '<div class="who">No cost yet. I
     <div class="h">${m.captures} capture${m.captures===1?'':'s'} sorted · ${usd(m.usd/Math.max(1,m.captures))} per capture · ${Math.round(m.audio_secs/60)} min voice</div></div>`).join('')+
     '<p class="who">Estimate from the prices in the code. The real bill is on the OpenAI usage page.</p>';}
 $('who').onclick=openMe;
+/* v4.2 dark mode: krude_theme = auto | light | dark. Auto follows the phone and changes with it */
+const theme=()=>LS.get('krude_theme')||'auto',darkQ=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+function applyTheme(){const t=theme(),d=t==='dark'||(t==='auto'&&!!(darkQ&&darkQ.matches));document.documentElement.dataset.theme=d?'dark':'light';
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#161513':'#f4f1ec';}
+if(darkQ){const f=()=>{if(theme()==='auto')applyTheme();};darkQ.addEventListener?darkQ.addEventListener('change',f):darkQ.addListener(f);}
 function openMe(){if(!ME)return;
   openSheet(`<div class="detail"><h2>${esc(ME.name)}</h2><div class="sub">${ME.admin?'Co-founder · Product':'Co-founder · Market'}</div>
     <button class="btn" id="mReport">Write weekly report</button>
     ${ME.admin?'<div class="lbl">OpenAI cost per month</div><div id="mCost" class="who">Loading…</div>':''}
     <div class="lbl">${ME.admin?'Weekly reports':'My weekly reports'}</div><div id="mReps" class="who">Loading…</div>
+    <div class="lbl">Look</div><div class="seg" id="mTheme" style="margin-top:0">${['auto','light','dark'].map(t=>`<button data-t="${t}" class="${theme()===t?'on':''}">${{auto:'Auto',light:'Light',dark:'Dark'}[t]}</button>`).join('')}</div>
+    <p class="who" style="margin:6px 0 0">Auto follows the phone setting.</p>
     <p class="who" style="margin-top:14px">App v${APP_VERSION} · Server v${SERVER_V||'?'}</p>
     <div class="row" style="margin-top:6px"><button class="btn small ghost" id="mClose">Close</button></div></div>`);
   $('mClose').onclick=closeSheet;$('mReport').onclick=openReport;
+  $('mTheme').onclick=e=>{const t=e.target.dataset.t;if(!t)return;LS.set('krude_theme',t);applyTheme();$('mTheme').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));};
   const put=(id,html)=>{const el=$(id);if(el){el.className='';el.innerHTML=html;}};
   call('reports',{},60000).then(r=>put('mReps',r.reports.length?r.reports.map(repHTML).join(''):'<div class="who">No reports yet.</div>')).catch(e=>put('mReps',`<div class="who">${esc(e.message)}</div>`));
   if(ME.admin)call('costs',{},60000).then(r=>put('mCost',costHTML(r))).catch(e=>put('mCost',`<div class="who">${esc(e.message)}</div>`));}
@@ -861,7 +966,7 @@ const LISTS={};
 try{Object.assign(LISTS,JSON.parse(LS.get('krude_lists')||'{}'))}catch(e){}
 function setView(v){BVIEW=v;LS.set('krude_bview',v);$('bView').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
   $('bTasks').classList.toggle('hide',v!=='tasks');$('bOther').classList.toggle('hide',v==='tasks');
-  if(v==='tasks'){renderBoard();loadBoard();}else{renderOther();loadSheetList(v);}}
+  if(v==='tasks'){renderBoard();loadBoard();}else{renderOther();loadSheetList(v);}selBar();}
 async function loadSheetList(k){try{LISTS[k]=await call('lists',{list:k},60000);LS.set('krude_lists',JSON.stringify(LISTS));if(BVIEW===k)renderOther();}
   catch(e){toast(e.message);}}
 function renderOther(){const k=BVIEW,d=LISTS[k];$('oQ').placeholder={week:'Search goals',products:'Search products',suppliers:'Search suppliers'}[k]||'Search';
@@ -1032,12 +1137,12 @@ const wcall=(label,action,body,ms)=>job(label,()=>call(action,body,ms));
 function openSheet(html){$('sheetIn').innerHTML=html;$('sheet').classList.add('on');}
 function closeSheet(){$('sheet').classList.remove('on');clearInterval(progressT);}
 $('sheet').onclick=e=>{if(e.target===$('sheet'))closeSheet();};
-let toastT;function toast(msg){let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.style.cssText='position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1b18;color:#f4f1ec;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw;text-align:center';document.body.appendChild(el);}
+let toastT;function toast(msg){let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.style.cssText='position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw;text-align:center';document.body.appendChild(el);}
   el.textContent=msg;el.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>el.style.display='none',3500);}
 const TABS={cap:['vCap','tCap'],items:['vHist','tItems'],ideas:['vIdeas','tIdeas'],board:['vBoard','tBoard'],sup:['vSup','tSup']};
 let CUR='cap';
 function tab(name){CUR=name;Object.entries(TABS).forEach(([k,[v,t]])=>{$(v).classList.toggle('hide',k!==name);$(t).classList.toggle('on',k===name);});
-  if(name==='items'){renderList();loadList();}if(name==='ideas'){renderIdeas();loadIdeas();}if(name==='board')setView(BVIEW);if(name==='sup'){renderSup();loadSup();}}
+  if(name==='items'){renderList();loadList();}if(name==='ideas'){renderIdeas();loadIdeas();}if(name==='board')setView(BVIEW);if(name==='sup'){renderSup();loadSup();}selBar();}
 Object.entries(TABS).forEach(([k,[,t]])=>$(t).onclick=()=>tab(k));
 function needSetup(msg){['vCap','vHist','vIdeas','vBoard','vSup','nav'].forEach(i=>$(i).classList.add('hide'));$('vSetup').classList.remove('hide');
   $('setApiWrap').classList.toggle('hide',!!API_URL);$('setKey').value='';if(msg)$('banners').innerHTML=`<div class="banner err">${esc(msg)}</div>`;}
